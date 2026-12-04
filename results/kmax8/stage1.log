@@ -1,0 +1,20 @@
+12:58:26 simulate 100000
+12:58:32 field stations covering band: 44
+12:58:32 train NSF flow
+14:49:11 flow: val NLL -38.2980, epochs 50, 6640s
+14:49:11 train deep ensemble
+14:49:56   ensemble member 0: val NLL -1.2008, epochs 40
+14:50:36   ensemble member 1: val NLL -1.2232, epochs 35
+14:51:21   ensemble member 2: val NLL -1.1612, epochs 38
+14:51:56   ensemble member 3: val NLL -1.2069, epochs 31
+14:52:53   ensemble member 4: val NLL -1.2546, epochs 50
+14:52:53 ensemble 222s
+14:54:21   MC dropout: val MSE 0.1410, epochs 50
+14:54:21 dropout 87s
+14:58:10 samples A_in_prior 229s
+15:01:49 samples B_smooth_GP 219s
+15:05:27 samples C_fine_layering 218s
+15:09:01 samples D_static_shift 215s
+15:12:44 samples E_noise_x3 223s
+15:13:15 samples field 31s
+15:13:15 DONE

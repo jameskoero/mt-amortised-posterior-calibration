@@ -1,0 +1,17 @@
+A_in_prior n 200 ref Rhat ok 0.975 {'reference': 0.882, 'flow_nsf': 0.91, 'deep_ensemble': 0.918, 'ensemble_conformal': 0.887, 'mc_dropout': 0.489, 'prior': 0.898}
+B_smooth_GP n 200 ref Rhat ok 0.955 {'reference': 0.917, 'flow_nsf': 0.968, 'deep_ensemble': 0.981, 'ensemble_conformal': 0.968, 'mc_dropout': 0.483, 'prior': 0.984}
+C_fine_layering n 200 ref Rhat ok 0.935 {'reference': 0.786, 'flow_nsf': 0.803, 'deep_ensemble': 0.851, 'ensemble_conformal': 0.804, 'mc_dropout': 0.262, 'prior': 0.902}
+D_static_shift n 200 ref Rhat ok 0.985 {'reference': 0.619, 'flow_nsf': 0.728, 'deep_ensemble': 0.792, 'ensemble_conformal': 0.748, 'mc_dropout': 0.397, 'prior': 0.897}
+E_noise_x3 n 200 ref Rhat ok 0.915 {'reference': 0.733, 'flow_nsf': 0.877, 'deep_ensemble': 0.918, 'ensemble_conformal': 0.883, 'mc_dropout': 0.404, 'prior': 0.894}
+{
+ "H2a": true,
+ "H2b": false,
+ "H2c": "not testable: no learned estimator has ECP-MAD <= 0.02 in scenario A",
+ "H2c_calibrated_in_A": [],
+ "H2d": {
+  "flow_nsf": true,
+  "deep_ensemble": true,
+  "ensemble_conformal": true,
+  "mc_dropout": false
+ }
+}

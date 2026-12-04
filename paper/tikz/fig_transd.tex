@@ -1,0 +1,41 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}\usepackage{lmodern}
+\usetikzlibrary{arrows.meta,calc,positioning}
+\definecolor{cN}{HTML}{0072B2}\definecolor{cB}{HTML}{D55E00}\definecolor{cG}{HTML}{999999}
+\begin{document}
+\begin{tikzpicture}[font=\sffamily\small, >={Stealth[length=2mm]}, x=11mm, y=-11mm]
+% panel a: nuclei to layers. depth axis downward in log10 depth (1.3..4.7) mapped to y 0..6.8
+\def\Y#1{(#1-1.3)*2}
+\node[font=\sffamily\bfseries] at (-1.4,-0.9) {a};
+\node[anchor=west] at (-0.6,-0.9) {Nuclei define layers (illustration)};
+\draw[->] (0,0) -- (0,7.1) node[below, align=center, font=\sffamily\footnotesize] {$\log_{10}$ depth};
+\foreach \u/\l in {1.3/20\,m, 2/100\,m, 3/1\,km, 4/10\,km, 4.7/50\,km} {\draw (-0.08,{\Y{\u}}) -- (0.08,{\Y{\u}}); \node[left, font=\sffamily\footnotesize] at (-0.1,{\Y{\u}}) {\l};}
+\draw[->] (0,0) -- (4.6,0) node[right, font=\sffamily\footnotesize, align=left] {$\log_{10}\rho$};
+\foreach \v in {0,1,2,3,4} {\draw (\v,-0.08) -- (\v,0.08); \node[above, font=\sffamily\footnotesize] at (\v,-0.1) {\v};}
+% nuclei (u, v): (1.8,2.2) (2.6,0.6) (3.3,3.1) (4.2,1.6)
+\foreach \u/\v in {1.8/2.2, 2.6/0.6, 3.3/3.1, 4.2/1.6} {\fill[cN] (\v,{\Y{\u}}) circle (2.2pt);}
+% boundaries at midpoints: 2.2, 2.95, 3.75
+\foreach \b in {2.2,2.95,3.75} {\draw[cB, dashed, line width=0.6pt] (0,{\Y{\b}}) -- (4.4,{\Y{\b}});}
+\draw[line width=1.3pt] (2.2,0) -- (2.2,{\Y{2.2}}) -- (0.6,{\Y{2.2}}) -- (0.6,{\Y{2.95}}) -- (3.1,{\Y{2.95}}) -- (3.1,{\Y{3.75}}) -- (1.6,{\Y{3.75}}) -- (1.6,6.9);
+\node[cB, font=\sffamily\footnotesize, anchor=west] at (4.45,{\Y{2.95}}) {boundary =};
+\node[cB, font=\sffamily\footnotesize, anchor=west] at (4.45,{\Y{2.95}+0.38}) {midpoint of nuclei};
+\node[cN, font=\sffamily\footnotesize, anchor=west] at (2.4,{\Y{1.8}}) {nucleus $(u_i, v_i)$};
+\node[font=\sffamily\footnotesize, anchor=north] at (1.6,7.15) {half-space};
+% panel b: moves
+\begin{scope}[xshift=82mm]
+\node[font=\sffamily\bfseries] at (-0.9,-0.9) {b};
+\node[anchor=west] at (-0.3,-0.9) {Four reversible-jump moves (equal probability)};
+\foreach \row/\name/\desc in {0/Birth/{add a nucleus; $u,v$ drawn from the prior}, 1.75/Death/{remove a random nucleus}, 3.5/Move/{shift one $u_i$ by $\mathcal N(0, 0.15^2)$}, 5.25/Value/{shift one $v_i$ by $\mathcal N(0, 0.25^2)$}} {
+  \draw[rounded corners=2pt, fill=cG!12, draw=cG] (0,\row) rectangle (6.2,{\row+1.35});
+  \node[anchor=north west, font=\sffamily\bfseries\small] at (0.1,{\row+0.08}) {\name};
+  \node[anchor=north west, font=\sffamily\footnotesize, text width=36mm] at (2.3,{\row+0.1}) {\desc};
+}
+% mini illustrations
+\foreach \x in {0.3,0.8,1.3} \fill[cN] (\x,0.95) circle (2pt); \draw[cB, line width=0.8pt] (1.8,0.95) circle (2.6pt); \node[cB, font=\sffamily\footnotesize] at (1.8,0.55) {+};
+\foreach \x in {0.3,0.8} \fill[cN] (\x,2.7) circle (2pt); \draw[cB, line width=0.8pt] (1.3,2.62) -- +(0.18,0.18) (1.3,2.8) -- +(0.18,-0.18);
+\foreach \x in {0.3,0.8} \fill[cN] (\x,4.45) circle (2pt); \fill[cN] (1.35,4.45) circle (2pt); \draw[->, cB] (1.35,4.45) -- (1.85,4.45);
+\foreach \x in {0.3,0.8} \fill[cN] (\x,6.2) circle (2pt); \fill[cN] (1.35,6.25) circle (2pt); \draw[->, cB] (1.35,6.25) -- (1.35,5.85);
+\node[align=left, font=\sffamily\footnotesize, text width=68mm, anchor=north west] at (0,7.05) {Acceptance = likelihood ratio$^{1/T}$ (prior proposals, uniform $k$).\\ Chains at $T=1,1,1,1,1.8,3.2,5.6,10$ swap states;\\ only $T=1$ chains are kept.};
+\end{scope}
+\end{tikzpicture}
+\end{document}

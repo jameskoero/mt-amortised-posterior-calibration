@@ -1,0 +1,47 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}\usepackage{lmodern}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds,calc}
+\definecolor{cSim}{HTML}{E8EEF7}\definecolor{cSimE}{HTML}{0072B2}
+\definecolor{cDL}{HTML}{E6F4EF}\definecolor{cDLE}{HTML}{009E73}
+\definecolor{cRef}{HTML}{EDEDED}\definecolor{cRefE}{HTML}{333333}
+\definecolor{cTest}{HTML}{FDF1E0}\definecolor{cTestE}{HTML}{E69F00}
+\definecolor{cEval}{HTML}{F6E8F1}\definecolor{cEvalE}{HTML}{CC79A7}
+\begin{document}
+\begin{tikzpicture}[font=\sffamily\small, >={Stealth[length=2.2mm]},
+  box/.style={draw, rounded corners=2pt, line width=0.6pt, align=center, minimum height=9mm, inner sep=3pt},
+  grp/.style={draw, rounded corners=4pt, line width=0.8pt, inner sep=5pt},
+  hd/.style={font=\sffamily\bfseries\small, anchor=south west}]
+% simulator
+\node[box, fill=white, draw=cSimE, text width=33mm] (prior) {Trans-D prior\\[-1pt]{\footnotesize $k\!\sim\!\mathcal U\{1..15\}$, Voronoi nuclei}};
+\node[box, fill=white, draw=cSimE, text width=33mm, below=4mm of prior] (fwd) {1-D forward model\\[-1pt]{\footnotesize Wait recursion, 30 freq.}};
+\node[box, fill=white, draw=cSimE, text width=33mm, below=4mm of fwd] (noise) {Gaussian noise\\[-1pt]{\footnotesize 0.03 $\log_{10}\rho_a$, 2$^\circ$ $\phi$}};
+\node[box, fill=white, draw=cSimE, text width=33mm, below=4mm of noise] (train) {100\,000 training\\simulations};
+\begin{scope}[on background layer]\node[grp, fill=cSim, draw=cSimE, fit=(prior)(train)] (G1) {};\end{scope}
+\node[hd, text=cSimE] at (G1.north west) {1\enspace Simulator};
+\draw[->] (prior)--(fwd); \draw[->] (fwd)--(noise); \draw[->] (noise)--(train);
+% learned estimators
+\node[box, fill=white, draw=cDLE, text width=36mm, right=17mm of prior] (nsf) {Neural spline flow (NPE)};
+\node[box, fill=white, draw=cDLE, text width=36mm, below=4mm of nsf] (ens) {Deep ensemble (5 MLPs)};
+\node[box, fill=white, draw=cDLE, text width=36mm, below=4mm of ens] (conf) {Ensemble + split conformal};
+\node[box, fill=white, draw=cDLE, text width=36mm, below=4mm of conf] (mcd) {MC dropout};
+\begin{scope}[on background layer]\node[grp, fill=cDL, draw=cDLE, fit=(nsf)(mcd)] (G2) {};\end{scope}
+\node[hd, text=cDLE] at (G2.north west) {2\enspace Deep estimators (PyTorch)};
+\draw[->, line width=0.9pt] (train.east) -- node[above, font=\sffamily\footnotesize, sloped]{train} (G2.west |- train.east);
+% reference
+\node[box, fill=white, draw=cRefE, text width=40mm, right=17mm of nsf, yshift=-6.5mm] (rj) {Reversible-jump MCMC\\[-1pt]{\footnotesize birth / death / move / value}};
+\node[box, fill=white, draw=cRefE, text width=40mm, below=4mm of rj] (pt) {Parallel tempering\\[-1pt]{\footnotesize 8 chains, $T=1\ldots10$}};
+\node[box, fill=white, draw=cRefE, text width=40mm, below=4mm of pt] (chk) {Checks: prior recovery,\\split-$\hat R$, 4$\times$ longer chains};
+\begin{scope}[on background layer]\node[grp, fill=cRef, draw=cRefE, fit=(rj)(chk)] (G3) {};\end{scope}
+\node[hd, text=cRefE] at (G3.north west) {3\enspace Trans-D reference};
+\draw[->] (rj)--(pt); \draw[->] (pt)--(chk);
+% test data
+\node[box, fill=white, draw=cTestE, text width=138mm, font=\sffamily\footnotesize, below=13mm of G2.south, xshift=4mm] (tst) {\textbf{4\enspace Test data}\\[1pt] A in-prior \;$\cdot$\; B smooth GP \;$\cdot$\; C fine layering \;$\cdot$\; D static shift \;$\cdot$\; E noise $\times$3\quad(200 simulated each)\\[1pt] USGS Gabbs Valley, Nevada: 44 field stations (doi:10.5066/P9GZ9Z56)};
+\begin{scope}[on background layer]\node[grp, fill=cTest, draw=cTestE, fit=(tst)] (G4) {};\end{scope}
+\draw[->, line width=0.9pt] (G4.north -| G2.south) -- (G2.south);
+\draw[->, line width=0.9pt] (G4.north -| G3.south) -- (G3.south);
+% evaluation
+\node[box, fill=white, draw=cEvalE, text width=138mm, font=\sffamily\footnotesize, below=8mm of G4.south] (ev) {\textbf{5\enspace Evaluation}\\[1pt] coverage (50--95\,\%) \;$\cdot$\; ECP-MAD \;$\cdot$\; SBC \;$\cdot$\; TARP \;$\cdot$\; RMSE \;$\cdot$\; 90\,\% width \;$\cdot$\; agreement with reference\\[1pt] tested against hypotheses H2a--H2d, fixed before any result};
+\begin{scope}[on background layer]\node[grp, fill=cEval, draw=cEvalE, fit=(ev)] (G5) {};\end{scope}
+\draw[->, line width=0.9pt] (G4.south) -- (G5.north);
+\end{tikzpicture}
+\end{document}

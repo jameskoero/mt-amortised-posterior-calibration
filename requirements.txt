@@ -1,0 +1,6 @@
+# Versions used for the paper (Python 3.13.18)
+numpy==2.5.3
+scipy==1.18.1
+matplotlib==3.11.2
+torch==2.15.0
+zuko==1.6.0

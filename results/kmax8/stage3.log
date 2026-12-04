@@ -1,0 +1,27 @@
+A_in_prior n 300 ref Rhat ok 0.983 {'reference': 0.861, 'flow_nsf': 0.905, 'deep_ensemble': 0.941, 'ensemble_conformal': 0.896, 'mc_dropout': 0.626, 'prior': 0.896}
+B_smooth_GP n 300 ref Rhat ok 0.917 {'reference': 0.822, 'flow_nsf': 0.914, 'deep_ensemble': 0.969, 'ensemble_conformal': 0.938, 'mc_dropout': 0.516, 'prior': 0.987}
+C_fine_layering n 300 ref Rhat ok 0.887 {'reference': 0.573, 'flow_nsf': 0.684, 'deep_ensemble': 0.772, 'ensemble_conformal': 0.688, 'mc_dropout': 0.271, 'prior': 0.895}
+D_static_shift n 300 ref Rhat ok 0.983 {'reference': 0.466, 'flow_nsf': 0.596, 'deep_ensemble': 0.72, 'ensemble_conformal': 0.64, 'mc_dropout': 0.511, 'prior': 0.894}
+E_noise_x3 n 300 ref Rhat ok 0.913 {'reference': 0.68, 'flow_nsf': 0.865, 'deep_ensemble': 0.944, 'ensemble_conformal': 0.903, 'mc_dropout': 0.528, 'prior': 0.91}
+{
+ "H2a": true,
+ "H2b": true,
+ "H2c": false,
+ "H2c_gaps": {
+  "flow_nsf": {
+   "B_smooth_GP": 0.0920833333333333,
+   "C_fine_layering": 0.11166666666666669,
+   "D_static_shift": 0.13020833333333331,
+   "E_noise_x3": 0.1841666666666667
+  }
+ },
+ "H2c_calibrated_in_A": [
+  "flow_nsf"
+ ],
+ "H2d": {
+  "flow_nsf": false,
+  "deep_ensemble": false,
+  "ensemble_conformal": true,
+  "mc_dropout": false
+ }
+}

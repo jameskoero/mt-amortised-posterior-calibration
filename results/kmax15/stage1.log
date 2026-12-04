@@ -1,0 +1,70 @@
+09:16:24 simulate 100000
+09:16:32 field stations covering band: 44
+09:16:32 train NSF flow
+09:19:01    epoch 0 val 3.1773
+09:20:10    epoch 1 val 0.3062
+09:21:46    epoch 2 val -1.1591
+09:22:12    epoch 3 val -2.6256
+09:22:39    epoch 4 val -4.1484
+09:23:06    epoch 5 val -4.5510
+09:23:31    epoch 6 val -5.3983
+09:25:24    epoch 7 val -6.7498
+09:25:50    epoch 8 val -7.1943
+09:26:17    epoch 9 val -6.4673
+09:27:57    epoch 10 val -7.9922
+09:29:06    epoch 11 val -9.2734
+09:29:41    epoch 12 val -9.5589
+09:30:10    epoch 13 val -9.3114
+09:30:36    epoch 14 val -9.3290
+09:31:02    epoch 15 val -10.9593
+09:31:28    epoch 16 val -11.6418
+09:32:02    epoch 17 val -11.2437
+09:32:13    epoch 18 val -8.9896
+09:32:23    epoch 19 val -12.5756
+09:32:33    epoch 20 val -10.4393
+09:32:43    epoch 21 val -12.9621
+09:32:53    epoch 22 val -13.5969
+09:33:03    epoch 23 val -12.0742
+09:33:13    epoch 24 val -13.9716
+09:33:23    epoch 25 val -14.6571
+09:33:34    epoch 26 val -14.4071
+09:33:44    epoch 27 val -15.0598
+09:33:54    epoch 28 val -14.0681
+09:34:04    epoch 29 val -16.3658
+09:34:15    epoch 30 val -15.9827
+09:34:26    epoch 31 val -17.4584
+09:34:39    epoch 32 val -16.0546
+09:34:51    epoch 33 val -16.5368
+09:35:02    epoch 34 val -17.3975
+09:37:12    epoch 35 val -15.7318
+09:41:16    epoch 36 val -20.5246
+09:45:16    epoch 37 val -20.9966
+09:49:03    epoch 38 val -20.6348
+09:53:23    epoch 39 val -21.1858
+09:57:44    epoch 40 val -21.3397
+10:01:59    epoch 41 val -20.7490
+10:06:05    epoch 42 val -20.7807
+10:10:25    epoch 43 val -21.2783
+10:14:23    epoch 44 val -19.3411
+10:19:00    epoch 45 val -23.5292
+10:23:52    epoch 46 val -24.3024
+10:27:52    epoch 47 val -24.1971
+10:31:47    epoch 48 val -23.8712
+10:35:46    epoch 49 val -24.2294
+10:35:46 flow: val NLL -24.3024, epochs 50, 4754s
+10:35:46 train deep ensemble
+10:40:05   ensemble member 0: val NLL -0.5591, epochs 29
+10:45:43   ensemble member 1: val NLL -0.5762, epochs 37
+10:51:22   ensemble member 2: val NLL -0.5704, epochs 37
+10:56:22   ensemble member 3: val NLL -0.5821, epochs 34
+11:01:52   ensemble member 4: val NLL -0.5635, epochs 38
+11:01:52 ensemble 1565s
+11:17:26   MC dropout: val MSE 0.2675, epochs 50
+11:17:26 dropout 932s
+11:28:46 samples A_in_prior 679s
+11:30:39 samples B_smooth_GP 113s
+11:32:29 samples C_fine_layering 111s
+11:34:19 samples D_static_shift 110s
+11:36:14 samples E_noise_x3 115s
+11:36:41 samples field 27s
+11:36:41 DONE

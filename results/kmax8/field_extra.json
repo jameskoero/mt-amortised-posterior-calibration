@@ -1,0 +1,21 @@
+{
+ "n_stations": 44,
+ "ref_frac_samples_k8": 0.5319545454545455,
+ "stations_with_k8_mode": 32,
+ "flow_nsf": {
+  "median_dev_sd_floor0.05": 0.5061484744483927,
+  "frac_ref_median_inside_learned_90": 0.9190340909090909
+ },
+ "deep_ensemble": {
+  "median_dev_sd_floor0.05": 0.7261320932203381,
+  "frac_ref_median_inside_learned_90": 0.9630681818181818
+ },
+ "ensemble_conformal": {
+  "median_dev_sd_floor0.05": 0.6853629796067082,
+  "frac_ref_median_inside_learned_90": 0.9417613636363636
+ },
+ "mc_dropout": {
+  "median_dev_sd_floor0.05": 0.5471390723256355,
+  "frac_ref_median_inside_learned_90": 0.6605113636363636
+ }
+}

@@ -1,0 +1,222 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{placeins}
+\usepackage{graphicx,booktabs,amsmath,amssymb,hyperref,natbib,xcolor,caption,setspace}
+\setcitestyle{authoryear,round}
+\onehalfspacing
+\emergencystretch=3em
+\captionsetup{font=small,labelfont=bf}
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black}
+
+\title{\textbf{Calibration of deep amortised posteriors for magnetotelluric inversion: a trans-dimensional Markov chain Monte Carlo benchmark under distribution shift and on field data}}
+\author{James Koero\\[2pt]\small Independent researcher, Kisumu, Kenya\\\small ORCID: 0009-0001-8314-2682 \quad E-mail: jmskoero@gmail.com}
+\date{Manuscript prepared 4 December 2026 \quad (preprint; not peer reviewed)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent Deep-learning inversion of magnetotelluric (MT) data now often reports uncertainty, but these uncertainties are rarely checked against an exact Bayesian posterior, and distribution shift is usually tested with a single case. I benchmark four deep amortised posterior estimators for one-dimensional (1-D) MT inversion---a conditional neural spline flow, a heteroscedastic deep ensemble with and without split-conformal rescaling, and Monte Carlo (MC) dropout---against a parallel-tempered reversible-jump (trans-dimensional) MCMC reference that samples the number of layers. All methods share one trans-dimensional prior with 1--15 layers; estimators are trained on 100\,000 simulations, and calibration of log-resistivity at 16 depths is measured by expected coverage, simulation-based calibration (SBC) and TARP on 200 simulated test models in each of five scenarios, before being applied to 44 stations of a public USGS survey (Gabbs Valley, Nevada). Four hypotheses were written down before any result was computed. In-prior, the reference passes SBC (KS 0.055; 5\,\% critical value 0.096) with 90\,\% coverage 88.2\,\% [86.1, 90.0]. The flow also passes SBC (0.068) with 90\,\% coverage 91.0\,\%, but its expected-coverage error, 0.025, narrowly misses the pre-stated 0.02 threshold; the deep ensemble over-covers, MC dropout covers only 48.9\,\% at nominal 90\,\%, and conformal rescaling brings the ensemble to 88.7\,\%. Because no learned estimator met the in-prior threshold, the pre-stated shift hypothesis is not testable; descriptively, under static shift and threefold noise every method loses coverage and the flow loses 11--14 points less than the reference. On field data the flow's 90\,\% intervals are a median 1.10 times the reference's width and lie within a factor 1.5 of it at 41 of 44 stations. An earlier run with an 8-layer prior, whose field posteriors piled up at the layer limit, is reported in full as an appendix. Calibration against truth, agreement with an exact posterior and sharpness disagree with one another under shift, and all three need reporting. Simulated test models are labelled as such; code, seeds and results are released.
+\end{abstract}
+
+\noindent\textbf{Keywords:} Magnetotelluric method; Inverse theory; Probability distributions; Machine learning; Statistical methods; Uncertainty quantification
+
+\section{Introduction}
+Magnetotelluric (MT) sounding infers subsurface resistivity from the surface impedance of natural electromagnetic fields \citep{cagniard1953}. Because the inverse problem is non-unique and the data noisy, users need the range of models that fit the data, not only one model. Bayesian sampling supplies this, in fixed-layer form \citep{guo2011} and in trans-dimensional form, where the number of layers is itself unknown and inferred \citep{green1995,bodin2009,guo2019}; parallel tempering improves mixing on the multimodal posteriors such problems produce \citep{sambridge2014}.
+
+Amortised deep-learning inversion trades this cost for a network trained once on simulations. Recent MT studies report uncertainty through Bayesian neural networks \citep{poddar2025}, Gaussian-random-field training with an out-of-distribution test \citep{ghosal2024}, physics-guided architectures \citep{liu2024}, and an ensemble-conditioning method with a residual-learning corrector whose coverage on one out-of-distribution test fell well below nominal \citep{kim2026}. None that I found compares learned uncertainty with an exact trans-dimensional posterior using SBC \citep{talts2018} or TARP \citep{lemos2023} across several kinds of shift.
+
+This paper does that, in 1-D where the exact posterior can be sampled. Its contributions are empirical: (i) a reference sampler validated by recovery of its own prior, by an exact one-layer posterior and by convergence diagnostics; (ii) four widely used deep estimators trained under the same prior; (iii) uniform calibration diagnostics over five scenarios; (iv) application to 44 field stations with a documented public source; (v) four hypotheses fixed in advance, reported whichever way they came out; and (vi) a transparent account of one revision, the widening of the prior from 8 to 15 layers after the first field results, with the original results kept in an appendix. It does not propose a new inversion algorithm.
+
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{figures/fig_workflow.pdf}
+\caption{Study design. (1) Training data are simulated from a trans-dimensional prior. (2) Four deep estimators are trained on them. (3) A parallel-tempered reversible-jump MCMC sampler gives the reference posterior. (4) Both are applied to five simulated scenarios (200 test models each) and to 44 USGS field stations. (5) All outputs are scored with the same diagnostics against hypotheses fixed in advance. Diagram drawn in Ti\emph{k}Z.}\label{fig:workflow}
+\end{figure}
+
+\section{Methods}
+\subsection{Forward problem}
+For a layered half-space the surface impedance follows the standard recursion \citep{cagniard1953,wait1962} with $e^{i\omega t}$ time dependence, $k_j=\sqrt{i\omega\mu_0/\rho_j}$, $Z_j^0=i\omega\mu_0/k_j$,
+\begin{equation}
+Z_j = Z_j^0\,\frac{Z_{j+1}+Z_j^0\tanh(k_jh_j)}{Z_j^0+Z_{j+1}\tanh(k_jh_j)},\qquad Z_N=Z_N^0,
+\end{equation}
+with $\rho_a=|Z_1|^2/(\omega\mu_0)$ and $\phi=\arg Z_1$. The NumPy implementation was validated against analytic half-space and two-layer results and a closed-form two-layer expression (agreement to $10^{-9}$ relative), and the batched trans-dimensional implementation agrees with it to $5\times10^{-14}$ on 200 random models. Data are $\log_{10}\rho_a$ and $\phi$ at 30 log-spaced frequencies from $10^{-3}$ to $10^{2}$\,Hz with independent Gaussian errors of 0.03 and $2^\circ$.
+
+\subsection{Trans-dimensional prior and reference sampler}
+A model is a set of $k$ Voronoi nuclei in $u=\log_{10}(\text{depth}/\text{m})\in[1.30, 4.70]$ (20\,m to 50\,km), each carrying $\log_{10}\rho\in[0,4]$; layer boundaries lie midway between neighbouring nuclei and the deepest layer is the half-space \citep{bodin2009}. The prior is $k\sim\mathcal U\{1,\dots,15\}$, positions and values independently uniform (Section~\ref{sec:revision} explains why the maximum is 15 rather than the 8 first used). Reversible-jump MCMC \citep{green1995} uses four equiprobable moves: birth (position and value drawn from the prior), death, position perturbation ($\sigma=0.15$) and value perturbation ($\sigma=0.25$); with births from the prior and a uniform prior on $k$, all acceptance ratios reduce to the likelihood ratio \citep{bodin2009}. Eight chains per dataset run at temperatures $1,1,1,1,1.8,3.2,5.6,10$ with adjacent-pair swaps every 5 iterations \citep{sambridge2014}; only the four $T=1$ chains are kept. Each run has 50\,000 iterations, 20\,000 burn-in and thinning by 25, giving 1\,000 retained samples per dataset. Run with the likelihood switched off (20 datasets, 20\,000 iterations), the sampler reproduces its prior: $k$ frequencies $0.064$--$0.069$ (target $1/15=0.067$), and the pooled mean and standard deviation of $\log_{10}\rho$ are within 0.02 of the uniform prior's 2.0 and 1.155. For the 8-layer version a longer check gave $k$ frequencies $0.124$--$0.126$ (target $0.125$), a largest Kolmogorov--Smirnov distance of 0.003 between marginals and the prior, and agreement with the exact grid posterior of one-layer models (Appendix~\ref{app:k8}). Convergence is assessed by split-$\hat R$ over the $T=1$ chains on every quantity of interest and on $k$.
+
+Figure~\ref{fig:transd} illustrates the parameterisation and the moves. The quantities of interest are $\log_{10}\rho$ at 16 depths log-spaced from 30\,m to 30\,km. All methods are compared on these.
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{figures/fig_transd.pdf}
+\caption{Trans-dimensional parameterisation and sampler. (a) Illustration: nuclei (blue) at positions $u_i$ in log-depth carry values $v_i=\log_{10}\rho$; layer boundaries (orange, dashed) lie midway between neighbouring nuclei, giving the layered model (black); the deepest layer is the half-space. (b) The four reversible-jump moves and the parallel-tempering scheme. Diagram drawn in Ti\emph{k}Z; values in (a) are illustrative.}\label{fig:transd}
+\end{figure}
+
+
+\subsection{Deep estimators}
+All are trained in PyTorch on 100\,000 prior simulations with standardised inputs (60 values) and targets (16), with 20\,000 validation and 10\,000 calibration simulations, Adam, learning-rate reduction on plateau and early stopping (at most 50 epochs).
+\begin{description}\setlength\itemsep{0pt}
+\item[Neural spline flow (NPE):] a conditional neural spline flow \citep{durkan2019} with five transforms and two hidden layers of 256 units (\texttt{zuko} library), trained by maximum likelihood; it ran the full 50 epochs (validation negative log-likelihood $-24.3$ in standardised units).
+\item[Deep ensemble:] five three-layer MLPs (256 units) predicting a mean and log-variance per depth, trained by Gaussian negative log-likelihood on bootstrap resamples; samples are drawn from the equal-weight mixture \citep{lakshminarayanan2017}.
+\item[Deep ensemble + conformal:] as above, with a per-depth scale factor from split-conformal calibration at the 90\,\% level \citep{vovk2005}.
+\item[MC dropout:] one MLP with dropout 0.1, trained by squared error and sampled with dropout active \citep{gal2016}.
+\item[Prior:] draws from the prior, as a no-information baseline.
+\end{description}
+
+\subsection{Scenarios, diagnostics and hypotheses}
+Each scenario has 200 simulated test models from its own random stream. (A) \emph{in-prior}: drawn from the trans-dimensional prior. (B) \emph{smooth GP}: 40 evenly spaced nuclei with Gaussian-process values (mean 2, s.d. 0.7, correlation length 4 nuclei) clipped to $[0.05,3.95]$, i.e.\ smooth models outside the blocky prior. (C) \emph{fine layering}: 15--30 layers, at or beyond the prior's maximum of 15 (beyond it for all but the 15-layer models). (D) \emph{static shift}: in-prior models with a shift of $\log_{10}\rho_a$ drawn from $N(0,0.15^2)$. (E) \emph{noise $\times$3}: in-prior models with three times the assumed noise. All methods assume the nominal model. Figure~\ref{fig:scen} shows three test models per scenario with the data each method receives.
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{figures/fig_scenarios.png}
+\caption{Examples of the five test scenarios: the first three simulated test models of each set. (a) True $\log_{10}$ resistivity at the 16 scored depths. (b) Apparent resistivity and (c) phase, with noise, as given to every method; D includes its static shift and E its threefold noise.}\label{fig:scen}
+\end{figure}
+
+
+Diagnostics follow the pilot study: pooled central-interval coverage at levels 0.5--0.95 with 95\,\% bootstrap intervals over test models; ECP-MAD, the mean absolute deviation of the expected-coverage curve from the diagonal over 19 levels; SBC as the mean Kolmogorov--Smirnov statistic of rank uniformity over the 16 depths \citep{talts2018}, with ties randomised because trans-dimensional posteriors place atoms at layer values, against the single-test 5\,\% critical value $1.36/\sqrt n=0.096$ for $n=200$; TARP \citep{lemos2023} with reference points from the prior; RMSE of the posterior median; and the mean 90\,\% interval width.
+
+The hypotheses were written to a file before any result was computed. \textbf{H2a:} in A the reference passes SBC. \textbf{H2b:} in A the flow has ECP-MAD $\le0.02$ and passes SBC. \textbf{H2c:} in each of B--E, the 90\,\% coverage of every learned estimator calibrated in A (ECP-MAD $\le0.02$) lies within $\pm10$ points of the reference's. \textbf{H2d:} on the field data, each learned estimator's mean 90\,\% width lies within a factor of 1.5 of the reference's at a majority of stations.
+
+\subsection{Field data}
+The field data are the 59-station wideband survey of \citet{peacock2021}, collected in Gabbs Valley, Nevada, in 2020 and released by the USGS (doi:10.5066/P9GZ9Z56); the transfer functions used are the EDI copies distributed in the MIT-licensed \texttt{mtpy\_data} repository, whose headers carry that DOI. Of the 52 stations whose band covers $10^{-3}$--$10^{2}$\,Hz, 8 were excluded because the determinant-invariant phase left the 1-D range $(0^\circ,90^\circ)$ somewhere in the band, leaving 44. The determinant invariant was interpolated in log-frequency onto the simulation grid, and the nominal noise model was assumed. These are the same survey area as the field application of \citet{kim2026}. Of the 59 stations, 44 were used, 8 failed the phase screen and 7 did not cover the band (Fig.~\ref{fig:map}). Across the 44 stations, 93.6\,\% of data values lie inside the central 90\,\% range of the training simulations (Fig.~\ref{fig:fielddata}), so the field data are largely, though not entirely, within the training distribution.
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{figures/fig_field_data.png}
+\caption{Field data against the training distribution. (a) Apparent resistivity and (b) phase of the 44 Gabbs Valley stations used (thin lines; thick line, median), with the central 90\,\% range of 20\,000 noisy prior simulations (grey).}\label{fig:fielddata}
+\end{figure}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{figures/fig_station_map.png}
+\caption{Gabbs Valley station map from the EDI headers \citep{peacock2021}. Filled: the 44 stations used; open: excluded by the 1-D phase screen; crosses: band too narrow. (a) Most probable number of layers in the reference posterior (prior maximum 15). (b) Ratio of the flow's mean 90\,\% interval width to the reference's.}\label{fig:map}
+\end{figure}
+
+
+\section{Results}\label{sec:results}
+\subsection{A revision to the prior}\label{sec:revision}
+The benchmark was first run with $k\sim\mathcal U\{1,\dots,8\}$. On the field data the reference's layer count then piled up at the limit: 53\,\% of its samples had $k=8$, the mode at 32 of 44 stations. A prior that binds this strongly makes the field comparison a comparison of two posteriors conditioned on an unsuitable prior, so the whole benchmark---training simulations, test sets, reference runs and evaluation---was repeated with a maximum of 15 layers, keeping every other setting, the seed and the hypothesis criteria unchanged. The test sets were reduced from 300 to 200 models per scenario to fit the larger reference runs into the available computing. The change was made after seeing the first results, so it is a revision rather than part of the pre-stated design; the results below are from the 15-layer run, and the complete 8-layer results, with the hypothesis outcomes they gave, are in Appendix~\ref{app:k8}.
+
+\subsection{Reference sampler}
+The share of test models with split-$\hat R<1.1$ on all 16 quantities and on $k$ was 97.5\,\% (A), 95.5\,\% (B), 93.5\,\% (C), 98.5\,\% (D) and 91.5\,\% (E). Restricting to converged models changed the reference's 90\,\% coverage by at most 0.3 points in any scenario. In A the reference passes SBC (KS 0.055 against 0.096; ECP-MAD 0.011, TARP-MAD 0.014), so \textbf{H2a holds}. Its 90\,\% coverage is 88.2\,\% [86.1, 90.0] (per depth 85--92\,\%) and its 50\,\% coverage 51.0\,\%. With the 8-layer prior the same coverage was 86.1\,\% [83.9, 88.4]; a set of diagnostics run on that version (Appendix~\ref{app:k8}) excluded chain length, the temperature ladder and the prior implementation as causes without identifying one. The 15-layer interval reaches nominal at its upper end, so the residual shortfall is at most about 4 points and is small compared with the differences under shift.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{figures/fig_coverage2.png}
+\caption{Empirical coverage of the true $\log_{10}$ resistivity at 16 depths against nominal central-interval level, for five scenarios of 200 simulated test models each; error bars are 95\,\% bootstrap intervals over test models. The grey diagonal is perfect calibration. The reference is the parallel-tempered trans-dimensional MCMC posterior under the same prior as the learned estimators.}\label{fig:cov}
+\end{figure}
+
+\begin{table}[!htbp]\centering\small
+\caption{Calibration, accuracy and sharpness for each scenario, 15-layer prior (200 simulated test models, 16 depths). Cov.\,50, Cov.\,90: empirical coverage (\%) at those nominal levels, with a 95\,\% bootstrap interval for Cov.\,90; ECP-MAD, TARP-MAD: mean absolute deviation of the coverage curves from the diagonal; SBC-KS: mean Kolmogorov--Smirnov statistic of rank uniformity (5\,\% critical value 0.096; uniformity is expected only in A); RMSE of the posterior median and mean 90\,\% width $W_{90}$, both in $\log_{10}\Omega$m.}\label{tab:main}
+\resizebox{\linewidth}{!}{\begin{tabular}{lrrrrrrr}\toprule
+Method & Cov.\,50 & Cov.\,90 [95\,\% CI] & ECP-MAD & TARP-MAD & SBC-KS & RMSE & $W_{90}$\\\midrule
+\input{tables/tab_main2.tex}
+\end{tabular}}
+\end{table}
+
+\subsection{Deep estimators in-prior}
+The flow is close to calibrated in A: 90\,\% coverage 91.0\,\% [89.4, 92.5], 50\,\% coverage 53.1\,\% and SBC KS 0.068, below the critical value; but its ECP-MAD is 0.025, above the pre-stated threshold of 0.02, so \textbf{H2b is falsified}, narrowly. (With the 8-layer prior its ECP-MAD was 0.013 and H2b held.) Its intervals are 27\,\% wider than the reference's (mean 90\,\% width 1.75 against 1.38) and its posterior median less accurate (RMSE 0.672 against 0.623). The deep ensemble over-covers (91.8\,\% at 90 and 60.4\,\% at 50; ECP-MAD 0.060) and fails SBC (0.106). Conformal rescaling brings its 90\,\% coverage to 88.7\,\%, its ECP-MAD to 0.020 (0.0205 before rounding, also just above the threshold) and its SBC KS to 0.092, just below the critical value. MC dropout is overconfident (48.9\,\% at nominal 90\,\%, ECP-MAD 0.233, intervals 0.50 wide). No learned estimator has ECP-MAD $\le0.02$ in A. The rank histograms (Fig.~\ref{fig:sbc}) show the shapes behind these numbers: near-flat for the reference and the flow, a central hump for the over-wide deep ensemble, and a U shape for MC dropout, whose truths fall outside its samples.
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{figures/fig_sbc_ranks.png}
+\caption{Simulation-based calibration in scenario A: histograms of the rank of the true value among each method's 1\,000 posterior samples, 200 test models $\times$ 16 depths. Flat bars (height 1, grey 99\,\% band) indicate calibration; a hump indicates intervals too wide, a U shape intervals too narrow.}\label{fig:sbc}
+\end{figure}
+
+
+\subsection{Distribution shift}
+Because no learned estimator met the in-prior criterion, \textbf{H2c is not testable} as pre-stated, and the comparisons below are descriptive. Under fine layering (C), static shift (D) and threefold noise (E) every method loses coverage (Fig.~\ref{fig:cov}, Table~\ref{tab:main}). At nominal 90\,\% the reference covers 78.6\,\% (C), 61.9\,\% (D) and 73.3\,\% (E); the flow covers 80.3, 72.8 and 87.7\,\%, exceeding the reference by 1.7, 10.9 and 14.4 points. Smooth models (B) behave differently: the reference covers 91.7\,\% and the flow 96.8\,\%, both above nominal, and the reference has the lowest ECP-MAD of any posterior estimator (0.039; flow 0.111). The deep ensemble covers more than the flow in every scenario (98.1, 85.1, 79.2, 91.8\,\% in B--E) and MC dropout far less (48.3, 26.2, 39.7, 40.4\,\%). Under threefold noise the flow (ECP-MAD 0.018) and the conformally rescaled ensemble (0.020) are better calibrated than the reference (0.128), because the noise widens the true posterior of the generating process beyond the posterior under the assumed noise. Under fine layering the flow's TARP-MAD (0.0174) is as low as that of the uninformative prior (0.0171). Figure~\ref{fig:heat} summarises calibration error for every method and scenario, and Fig.~\ref{fig:sharp} shows that, within each scenario, the methods with wider intervals cover more of the truth.
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{figures/fig_calib_heatmap.png}
+\caption{Calibration error for every method and scenario (200 simulated test models each). (a) Empirical minus nominal coverage of the 90\,\% interval, in percentage points. (b) ECP-MAD over 19 nominal levels.}\label{fig:heat}
+\end{figure}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{figures/fig_sharpness.png}
+\caption{Coverage against sharpness. In each scenario, the 90\,\% coverage of each method (95\,\% bootstrap interval) against its mean 90\,\% interval width; the dashed line is nominal coverage.}\label{fig:sharp}
+\end{figure}
+
+
+\subsection{Field data}
+On the 44 stations, 93.2\,\% of reference runs reached $\hat R<1.1$. The reference's mean layer count is 11.3; 14\,\% of its samples have $k=15$, and $k=15$ is the posterior mode at 14 of 44 stations (against 53\,\% of samples and 32 stations at the limit with the 8-layer prior), so the wider prior binds much less but not at every station (Fig.~\ref{fig:map}a). The reference's mean 90\,\% width is 1.72. Relative to it, the median per-station width ratio is 1.10 for the flow, 1.29 for the deep ensemble, 1.12 with conformal rescaling and 0.26 for MC dropout (Fig.~\ref{fig:field}, Table~\ref{tab:field}). The ratio lies within $[0.67,1.5]$ at 41 of 44 stations for the flow, 32 for the ensemble, 38 with conformal rescaling and 1 for MC dropout, so \textbf{H2d holds for the flow and both ensemble variants and is falsified for MC dropout}. The reference's posterior median lies inside the flow's 90\,\% interval at 93.0\,\% of station-depths (ensemble 97.3, conformal 95.9, MC dropout 60.5\,\%).
+
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{figures/fig_field2.png}
+\caption{Field application to 44 USGS Gabbs Valley stations \citep{peacock2021} that pass a 1-D phase screen. (a) Per station, mean 90\,\% interval width of each learned posterior divided by that of the trans-dimensional reference (log scale); horizontal bars are medians and the grey band is the H2d range 0.67--1.5. (b) Posterior median and central 90\,\% band of $\log_{10}$ resistivity against depth at the station with the median reference width.}\label{fig:field}
+\end{figure}
+
+\begin{table}[!htbp]\centering\small
+\caption{Field comparison with the reference on 44 stations, 15-layer prior: median ratio of mean 90\,\% width to the reference's, number of stations with ratio in $[0.67,1.5]$ (H2d), median absolute difference of posterior medians in reference standard deviations (floored at 0.05), and the share of station-depths where the reference median lies inside the learned 90\,\% interval.}\label{tab:field}
+\begin{tabular}{lrrrr}\toprule
+Method & Width ratio & In range & Median dev. & Ref.\ median inside (\%)\\\midrule
+\input{tables/tab_field2.tex}
+\end{tabular}
+\end{table}
+
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{figures/fig_hypotheses.pdf}
+\caption{Outcome of the four hypotheses fixed before any result was computed. All numbers are from the benchmark results. Drawn in Ti\emph{k}Z.}\label{fig:hyp}
+\end{figure}
+
+\FloatBarrier
+\section{Discussion}
+Figure~\ref{fig:hyp} summarises the outcomes of the four pre-stated hypotheses.
+\paragraph{A deep flow can be nearly calibrated without being the exact posterior.} In-prior, the flow passes SBC and its 90\,\% coverage is within a point of nominal, while its intervals are 27\,\% wider than the reference's and its median less accurate. That it met the pre-stated ECP-MAD threshold under the 8-layer prior (0.013) and missed it under the 15-layer prior (0.025), with the same architecture and training budget, suggests the threshold sits near what this flow reaches and that a harder prior costs some calibration; one training seed per method cannot separate these. Coverage and SBC test calibration, which an under-confident but consistent estimator can satisfy; agreement with a validated posterior and sharpness have to be reported beside them.
+
+\paragraph{Under shift, ``more coverage'' is not ``more correct''.} Under static shift and threefold noise, the flow and still more the deep ensemble cover the truth more often than the exact posterior of the assumed model. The same held in both prior versions, and in a fixed-layer pilot with Gaussian estimators, in which the MCMC posterior covered 40.8\,\% of blocky out-of-prior truths against 44.9--73.4\,\% for learned estimators. Because the exact posterior is overconfident when its model is wrong, a learned estimator that is wider, for whatever reason, scores better against truth. Coverage under shift therefore measures robustness to the shift, not posterior accuracy, and ranking methods by it would rank the exact posterior last in D and E, though not in B.
+
+\paragraph{Simple uncertainty heads disagree in opposite directions.} The deep ensemble has the highest coverage of the learned estimators in every scenario, and MC dropout is below nominal in every scenario, by up to 64 points. Conformal rescaling fixes the target level but not the whole calibration curve.
+
+\paragraph{The prior shapes the field comparison.} With 8 layers the reference was held at the layer limit and the learned intervals were a median 1.5--1.9 times wider than its; with 15 layers the reference intervals widened (mean 90\,\% width 1.00 to 1.72) and the learned ones are a median 1.10--1.29 times as wide. Agreement on field data thus depends on whether the prior suits the data, a check worth making before any such comparison. At 14 stations the mode is still at 15 layers, so geological readings of these profiles would need a wider prior still.
+
+\subsection*{Limitations}
+(i) All test models are simulated; the field stations have no ground truth. (ii) The prior maximum was raised from 8 to 15 after the first field results; the hypotheses and criteria were not changed, but the change itself was not pre-stated (Section~\ref{sec:revision}). (iii) The reference's in-prior 90\,\% coverage is 88.2\,\% with an interval reaching 90.0; the 8-layer shortfall was not explained by the diagnostics in Appendix~\ref{app:k8}. (iv) Convergence was incomplete for 1.5--8.5\,\% of test models per scenario and 6.8\,\% of field stations; they were kept, and excluding them changed reference coverage by at most 0.3 points. (v) The flow used its full 50-epoch budget and may be under-trained. (vi) One trained network per method, no repeated training seeds. (vii) The determinant invariant and the 1-D screen discard 3-D information, and the nominal noise model ignores reported errors and their correlation \citep{guo2019}. (viii) The hypotheses were fixed by the sole author without external registration. (ix) Computing was CPU-only on two cores, which limited sample sizes.
+
+\section{Conclusions}
+Against a validated trans-dimensional MCMC reference, a conditional neural spline flow is close to calibrated in-prior (it passes SBC but narrowly misses a pre-stated coverage-error threshold), a deep ensemble over-covers, MC dropout is overconfident, and conformal rescaling corrects the target level. Under static shift and increased noise every method loses coverage, and learned estimators lose less than the exact posterior of the assumed model because they are wider. On 44 USGS field stations, once the prior allows enough layers, the flow's intervals are close to the reference's at 41 stations. Benchmarks of learned geophysical uncertainty should report calibration, agreement with an exact posterior and sharpness separately, test more than one kind of shift, and check that the prior does not bind on the field data.
+
+\section*{Data and code availability}
+Simulated data are generated by the released code from fixed seeds (20261204). Field data: Peacock, J.R., Siler, D.L., Dean, B.J.\ \& Zielinski, L.A., 2021, Magnetotelluric data from the Gabbs Valley region, Nevada, 2020, U.S.\ Geological Survey data release, \url{https://doi.org/10.5066/P9GZ9Z56}. Code (\texttt{src/}, \texttt{scripts/}, \texttt{tests/}), the pre-stated hypotheses (\texttt{PREREGISTRATION.md}), logs and result files for both prior versions are at \url{https://github.com/jameskoero/mt-amortised-posterior-calibration} (archived on Zenodo, doi:[to be added on release]). The main results are reproduced with \texttt{MT\_KMAX=15}, the appendix results with \texttt{MT\_KMAX=8}.
+
+\section*{Use of AI tools}
+Code, experiments and a first draft of this manuscript were produced in a working session with the AI assistant Claude (Anthropic), directed by the author, who is responsible for the content and must verify all results, references and statements before submission.
+
+\section*{Funding and competing interests}
+No funding was received. The author declares no competing interests.
+
+\begin{thebibliography}{99}\small
+\bibitem[Bodin \& Sambridge(2009)]{bodin2009} Bodin, T.\ \& Sambridge, M., 2009. Seismic tomography with the reversible jump algorithm, \textit{Geophys.\ J.\ Int.}, \textbf{178}(3), 1411--1436, doi:10.1111/j.1365-246X.2009.04226.x.
+\bibitem[Cagniard(1953)]{cagniard1953} Cagniard, L., 1953. Basic theory of the magneto-telluric method of geophysical prospecting, \textit{Geophysics}, \textbf{18}(3), 605--635, doi:10.1190/1.1437915.
+\bibitem[Durkan et al.(2019)]{durkan2019} Durkan, C., Bekasov, A., Murray, I.\ \& Papamakarios, G., 2019. Neural spline flows, in \textit{Advances in Neural Information Processing Systems 32 (NeurIPS 2019)}.
+\bibitem[Gal \& Ghahramani(2016)]{gal2016} Gal, Y.\ \& Ghahramani, Z., 2016. Dropout as a Bayesian approximation: representing model uncertainty in deep learning, \textit{Proc.\ 33rd Int.\ Conf.\ Machine Learning}, PMLR \textbf{48}, 1050--1059.
+\bibitem[Ghosal et al.(2024)]{ghosal2024} Ghosal, K., Singh, A., Malakar, S., Srivastava, S.\ \& Gupta, D., 2024. Enhancing deep learning based RMT data inversion using Gaussian random field, arXiv:2410.19858.
+\bibitem[Green(1995)]{green1995} Green, P.J., 1995. Reversible jump Markov chain Monte Carlo computation and Bayesian model determination, \textit{Biometrika}, \textbf{82}(4), 711--732, doi:10.1093/biomet/82.4.711.
+\bibitem[Guo et al.(2011)]{guo2011} Guo, R., Dosso, S.E., Liu, J., Dettmer, J.\ \& Tong, X., 2011. Non-linearity in Bayesian 1-D magnetotelluric inversion, \textit{Geophys.\ J.\ Int.}, \textbf{185}(2), 663--675.
+\bibitem[Guo et al.(2019)]{guo2019} Guo, R., Liu, L., Liu, J., Sun, Y.\ \& Liu, R., 2019. Effect of data error correlations on trans-dimensional MT Bayesian inversions, \textit{Earth, Planets and Space}, \textbf{71}, 134, doi:10.1186/s40623-019-1118-3.
+\bibitem[Kim et al.(2026)]{kim2026} Kim, J.D., Ravela, S.\ \& Evans, R.L., 2026. The Neuro-Physical Inverter: a modular framework for magnetotelluric inversion coupling ensemble conditioning with residual learning, arXiv:2610.03225.
+\bibitem[Lakshminarayanan et al.(2017)]{lakshminarayanan2017} Lakshminarayanan, B., Pritzel, A.\ \& Blundell, C., 2017. Simple and scalable predictive uncertainty estimation using deep ensembles, in \textit{Advances in Neural Information Processing Systems 30}, 6402--6413.
+\bibitem[Lemos et al.(2023)]{lemos2023} Lemos, P., Coogan, A., Hezaveh, Y.\ \& Perreault-Levasseur, L., 2023. Sampling-based accuracy testing of posterior estimators for general inference, \textit{Proc.\ 40th Int.\ Conf.\ Machine Learning}, PMLR \textbf{202}, 19256--19273.
+\bibitem[Liu et al.(2024)]{liu2024} Liu, L., Yang, B.\ \& Zhang, Y., 2024. Inverting magnetotelluric data using a physics-guided auto-encoder with scaling laws extension, \textit{Front.\ Earth Sci.}, doi:10.3389/feart.2024.1510962.
+\bibitem[Peacock et al.(2021)]{peacock2021} Peacock, J.R., Siler, D.L., Dean, B.J.\ \& Zielinski, L.A., 2021. Magnetotelluric data from the Gabbs Valley region, Nevada, 2020, U.S.\ Geological Survey data release, doi:10.5066/P9GZ9Z56.
+\bibitem[Poddar et al.(2025)]{poddar2025} Poddar, D., Sharma, R.\ \& Vashisth, D., 2025. Inversion of magnetotelluric data using Bayesian neural networks, arXiv:2508.03472.
+\bibitem[Sambridge(2014)]{sambridge2014} Sambridge, M., 2014. A parallel tempering algorithm for probabilistic sampling and multimodal optimization, \textit{Geophys.\ J.\ Int.}, \textbf{196}(1), 357--374, doi:10.1093/gji/ggt342.
+\bibitem[Talts et al.(2018)]{talts2018} Talts, S., Betancourt, M., Simpson, D., Vehtari, A.\ \& Gelman, A., 2018. Validating Bayesian inference algorithms with simulation-based calibration, arXiv:1804.06788.
+\bibitem[Vovk et al.(2005)]{vovk2005} Vovk, V., Gammerman, A.\ \& Shafer, G., 2005. \textit{Algorithmic Learning in a Random World}, Springer.
+\bibitem[Wait(1962)]{wait1962} Wait, J.R., 1962. Theory of magneto-telluric fields, \textit{J.\ Res.\ Natl.\ Bur.\ Stand.\ D Radio Propag.}, \textbf{66D}, 509--541.
+\end{thebibliography}
+\clearpage
+\appendix
+\section{Results with the 8-layer prior and reference diagnostics}\label{app:k8}
+This appendix reports the first run, identical to the main run except for $k\sim\mathcal U\{1,\dots,8\}$ and 300 test models per scenario (SBC critical value 0.079). Its hypothesis outcomes were: H2a held (reference SBC KS 0.047); H2b held (flow ECP-MAD 0.013, SBC KS 0.066); H2c was falsified, the flow's 90\,\% coverage exceeding the reference's by 9.2 (B), 11.2 (C), 13.0 (D) and 18.4 (E) points; and H2d held only for the conformally rescaled ensemble (23 of 44 stations; flow 22, ensemble 6, MC dropout 3). Tables~\ref{tab:main8} and~\ref{tab:field8} give the full numbers.
+
+\paragraph{Reference diagnostics.} In A the 8-layer reference covered 86.1\,\% [83.9, 88.4] at nominal 90\,\% while passing SBC. The following were checked, each on subsets of scenario A. (1) Exact posterior: for one-layer models the sampler matched quantiles of a grid-computed posterior to within 0.0016 and covered 91.7\,\%. (2) Prior structure: the mean number of distinct layers over the 16 depths was 4.23 in the generator and 4.29 in the sampler with the likelihood off. (3) Chain length: four times longer chains changed coverage by $+0.9$ points (95\,\% bootstrap interval $-0.6$ to $+2.5$). (4) Temperature ladder: a 14-chain ladder up to $T=57$ gave 85.81\,\% against 85.75\,\% with the standard ladder (interval $\pm1.6$), all runs converged. (5) No tempering: 86.9\,\%, with only 20\,\% of runs converged. (6) Weak data (noise $\times5$): 89.0\,\% [85.3, 92.1], all converged. (7) By true layer count, coverage was 0.837, 0.895, 0.884, 0.896, 0.877, 0.858, 0.838 and 0.812 for $k=1,\dots,8$. Chain length, the ladder and the prior implementation are thus not the cause, and the shortfall is largest for models at the layer limit and for one-layer truths; it remains unexplained. With the 15-layer prior the same coverage is 88.2\,\% [86.1, 90.0].
+
+\begin{table}[!htbp]\centering\small
+\caption{As Table~\ref{tab:main}, 8-layer prior (300 simulated test models per scenario; SBC critical value 0.079).}\label{tab:main8}
+\resizebox{\linewidth}{!}{\begin{tabular}{lrrrrrrr}\toprule
+Method & Cov.\,50 & Cov.\,90 [95\,\% CI] & ECP-MAD & TARP-MAD & SBC-KS & RMSE & $W_{90}$\\\midrule
+\input{tables/tab_main2_k8.tex}
+\end{tabular}}
+\end{table}
+
+\begin{table}[!htbp]\centering\small
+\caption{As Table~\ref{tab:field}, 8-layer prior.}\label{tab:field8}
+\begin{tabular}{lrrrr}\toprule
+Method & Width ratio & In range & Median dev. & Ref.\ median inside (\%)\\\midrule
+\input{tables/tab_field2_k8.tex}
+\end{tabular}
+\end{table}
+
+\end{document}

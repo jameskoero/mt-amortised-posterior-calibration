@@ -1,0 +1,29 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[T1]{fontenc}\usepackage{lmodern}
+\usetikzlibrary{calc}
+\definecolor{cOK}{HTML}{009E73}\definecolor{cNO}{HTML}{D55E00}\definecolor{cPart}{HTML}{E69F00}
+\begin{document}
+\begin{tikzpicture}[card/.style={draw, rounded corners=4pt, line width=0.9pt, minimum width=80mm, minimum height=27mm, anchor=north west}]
+
+\node[card, draw=cOK, fill=cOK!7] (a) at (0,0) {};
+\node[anchor=north west, font=\sffamily\bfseries] at ($(a.north west)+(2mm,-2mm)$) {H2a\enspace Reference, in-prior};
+\node[anchor=north east, font=\sffamily\bfseries\small, text=white, fill=cOK, rounded corners=2pt, inner sep=2.5pt] at ($(a.north east)+(-2mm,-2mm)$) {HOLDS};
+\node[anchor=north west, text width=74mm, font=\sffamily\footnotesize, align=left] at ($(a.north west)+(2mm,-9mm)$) {Trans-D MCMC passes SBC in scenario A:\\ KS 0.055 $<$ critical 0.096 ($n=200$).\\ Its 90\,\% coverage is 88.2\,\% [86.1, 90.0].};
+
+\node[card, draw=cNO, fill=cNO!7] (b) at (8.4,0) {};
+\node[anchor=north west, font=\sffamily\bfseries] at ($(b.north west)+(2mm,-2mm)$) {H2b\enspace Flow, in-prior};
+\node[anchor=north east, font=\sffamily\bfseries\small, text=white, fill=cNO, rounded corners=2pt, inner sep=2.5pt] at ($(b.north east)+(-2mm,-2mm)$) {FALSIFIED};
+\node[anchor=north west, text width=74mm, font=\sffamily\footnotesize, align=left] at ($(b.north west)+(2mm,-9mm)$) {Neural spline flow in scenario A:\\ SBC KS 0.068 $<$ 0.096, but ECP-MAD 0.025 $>$ 0.02.\\ Narrow miss; intervals 27\,\% wider than the reference.};
+
+\node[card, draw=black!45, fill=black!4] (c) at (0,-3.2) {};
+\node[anchor=north west, font=\sffamily\bfseries] at ($(c.north west)+(2mm,-2mm)$) {H2c\enspace Under shift};
+\node[anchor=north east, font=\sffamily\bfseries\small, text=white, fill=black!55, rounded corners=2pt, inner sep=2.5pt] at ($(c.north east)+(-2mm,-2mm)$) {NOT TESTABLE};
+\node[anchor=north west, text width=74mm, font=\sffamily\footnotesize, align=left] at ($(c.north west)+(2mm,-9mm)$) {No learned estimator reached ECP-MAD $\le$ 0.02 in A.\\ Descriptive only, flow minus reference (points):\\ B $+$5.1 \;\; C $+$1.7 \;\; D $+$10.9 \;\; E $+$14.4};
+
+\node[card, draw=cPart, fill=cPart!7] (d) at (8.4,-3.2) {};
+\node[anchor=north west, font=\sffamily\bfseries] at ($(d.north west)+(2mm,-2mm)$) {H2d\enspace Field interval widths};
+\node[anchor=north east, font=\sffamily\bfseries\small, text=white, fill=cPart, rounded corners=2pt, inner sep=2.5pt] at ($(d.north east)+(-2mm,-2mm)$) {HOLDS (3 of 4)};
+\node[anchor=north west, text width=74mm, font=\sffamily\footnotesize, align=left] at ($(d.north west)+(2mm,-9mm)$) {Stations with width ratio in [0.67, 1.5], of 44:\\ flow 41 \;$\cdot$\; ensemble 32 \;$\cdot$\; ens.\,+\,conf. 38 \;$\cdot$\; dropout 1\\ Holds for three estimators; fails for MC dropout.};
+
+\end{tikzpicture}
+\end{document}

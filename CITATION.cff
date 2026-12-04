@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "Calibration of deep amortised posteriors for magnetotelluric inversion: a trans-dimensional Markov chain Monte Carlo benchmark under distribution shift and on field data"
+authors:
+  - family-names: Koero
+    given-names: James
+    orcid: "https://orcid.org/0009-0001-8314-2682"
+    affiliation: "Independent researcher, Kisumu, Kenya"
+version: 1.0.0
+date-released: 2026-12-04
+license: MIT
+repository-code: "https://github.com/jameskoero/mt-amortised-posterior-calibration"
+keywords: [magnetotellurics, Bayesian inversion, reversible-jump MCMC, normalising flows, uncertainty quantification, calibration]

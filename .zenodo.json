@@ -1,0 +1,9 @@
+{
+  "title": "Calibration of deep amortised posteriors for magnetotelluric inversion: a trans-dimensional Markov chain Monte Carlo benchmark under distribution shift and on field data",
+  "upload_type": "software",
+  "creators": [{"name": "Koero, James", "affiliation": "Independent researcher, Kisumu, Kenya", "orcid": "0009-0001-8314-2682"}],
+  "description": "Code, pre-stated hypotheses and summary results for a benchmark of deep amortised posterior estimators (neural spline flow, deep ensemble, conformal rescaling, MC dropout) against a parallel-tempered reversible-jump MCMC reference for 1-D magnetotelluric inversion, with five distribution-shift scenarios and USGS Gabbs Valley field data (doi:10.5066/P9GZ9Z56). Benchmark test models are simulated.",
+  "license": "MIT",
+  "keywords": ["magnetotellurics", "Bayesian inversion", "reversible-jump MCMC", "normalising flows", "uncertainty quantification", "calibration"],
+  "related_identifiers": [{"identifier": "10.5066/P9GZ9Z56", "relation": "references", "scheme": "doi"}]
+}
