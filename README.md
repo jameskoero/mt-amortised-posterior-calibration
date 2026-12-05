@@ -42,7 +42,7 @@ MT_KMAX=8 N_TEST=300 ./run_all.sh     # appendix run
 Seeds: 20261204 (experiment). The maximum number of layers is set by the environment variable `MT_KMAX`. Large intermediate arrays (posterior samples, trained models) are regenerated, not stored.
 
 ## Cite
-See `CITATION.cff`. Archived on Zenodo (DOI added after the first release).
+See `CITATION.cff`. Archived on Zenodo: release v1.0.0, doi:[10.5281/zenodo.24836251](https://doi.org/10.5281/zenodo.24836251).
 
 ## Licence
 MIT (code). Field data: USGS release, cite Peacock et al. (2021).
